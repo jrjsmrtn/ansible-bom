@@ -115,7 +115,7 @@ jobs:
       # One SBOM per binary rather than a single representative. The module set is identical
       # across platforms, but "identical, trust me" is a caveat, and a consumer verifying the
       # artefact they downloaded should not have to reason about which SBOM applies to it.
-      - uses: anchore/sbom-action/download-syft@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+      - uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
 
       # Two deliberate choices here, both measured rather than assumed:
       #
@@ -233,7 +233,7 @@ jobs:
 
       # Signing is gated for the same reason as provenance: keyless cosign publishes the
       # repository and workflow identity to a public transparency log.
-      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         if: ${{ !github.event.repository.private }}
 
       # cosign v3 uses the Sigstore BUNDLE format: one file carrying the signature, the signing
