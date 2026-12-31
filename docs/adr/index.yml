@@ -61,6 +61,12 @@ decisions:
     purpose: WORK ORGANIZATION
     status: Accepted
     date: 2026-07-31
+  - id: 10
+    file: 0010-preserve-authored-role-sources.md
+    title: Preserve Authored Role Sources During Projection
+    purpose: PARSING CONTRACT
+    status: Proposed
+    date: 2026-12-31
 
 # No operations ADR (HOW TO OPERATE): the category is Development and the tool operates nothing —
 # it is a stateless CLI invoked from CI. The foundational sequence therefore ends at 0003, and

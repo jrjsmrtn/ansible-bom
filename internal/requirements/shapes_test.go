@@ -144,7 +144,42 @@ func shapeCases() []shapeCase {
 			name: "role/src with name is install-as",
 			doc:  "roles:\n  - src: https://github.com/o/r\n    name: myrole\n",
 			// name wins over src, which is right: ansible installs it under name.
-			want: []want{{kind: KindRole, name: "myrole", fqn: "myrole", source: "https://github.com/o/r"}},
+			want: []want{{kind: KindRole, name: "myrole", fqn: "myrole", source: "https://github.com/o/r", scm: "git"}},
+		},
+		{
+			name: "role/GitHub src implies git",
+			doc:  "roles:\n  - src: https://github.com/o/r\n",
+			want: []want{{kind: KindRole, name: "https://github.com/o/r", fqn: "r", source: "https://github.com/o/r", scm: "git", derived: true}},
+		},
+		{
+			name: "role/GitHub tarball is not a git checkout",
+			doc:  "roles:\n  - src: https://github.com/o/r.tar.gz\n",
+			want: []want{{kind: KindRole, name: "https://github.com/o/r.tar.gz", fqn: "r", source: "https://github.com/o/r.tar.gz", derived: true}},
+		},
+		{
+			name: "role/explicit prefix wins over scm and splits only once",
+			doc:  "roles:\n  - src: hg+https://github.com/o/r+docs\n    scm: git\n    name: local\n",
+			want: []want{{kind: KindRole, name: "local", fqn: "local", source: "https://github.com/o/r+docs", scm: "hg"}},
+		},
+		{
+			name: "role/mapping splits before deriving the name",
+			doc:  "roles:\n  - src: git+local\n",
+			want: []want{{kind: KindRole, name: "local", fqn: "local", source: "local", scm: "git"}},
+		},
+		{
+			name: "role/bare string derives the name before splitting",
+			doc:  "- git+local\n",
+			want: []want{{kind: KindRole, name: "git+local", fqn: "git+local", source: "local", scm: "git"}},
+		},
+		{
+			name: "role/bare string with ref and alias",
+			doc:  "- git+https://github.com/o/r.git,v1,alias\n",
+			want: []want{{kind: KindRole, name: "alias", fqn: "alias", source: "https://github.com/o/r.git", scm: "git", version: "v1"}},
+		},
+		{
+			name: "role/bare GitHub URL does not infer git",
+			doc:  "- https://github.com/o/r,v1\n",
+			want: []want{{kind: KindRole, name: "https://github.com/o/r", fqn: "r", source: "https://github.com/o/r", version: "v1", derived: true}},
 		},
 		{
 			name: "role/scm git",
@@ -188,7 +223,7 @@ func shapeCases() []shapeCase {
 			doc:  "roles:\n  - src: https://github.com/o/r.git,v1.2.3\n",
 			// repo_url_to_role_name strips .git BEFORE the comma split, so .git is not terminal
 			// when that check runs and survives into the name.
-			want: []want{{kind: KindRole, name: "https://github.com/o/r.git,v1.2.3", fqn: "r.git", source: "https://github.com/o/r.git,v1.2.3", derived: true}},
+			want: []want{{kind: KindRole, name: "https://github.com/o/r.git,v1.2.3", fqn: "r.git", source: "https://github.com/o/r.git,v1.2.3", scm: "git", derived: true}},
 		},
 		{
 			name: "role/tarball URL loses its suffix",

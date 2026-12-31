@@ -124,9 +124,13 @@ and compares, and does not lint. Unknown keys are tolerated rather than rejected
 
 - **Identity** comes from `name`, falling back to `src`. Both fields are accepted in *either*
   section, because both appear in the wild in either section, whatever the schema says.
-- **`Source`** is `source` if present, else `src`.
-- **`Type`** and **`SCM`** are recorded verbatim where given, and never inferred from each other.
-- **A bare string** in either section becomes an entry with a name and nothing else.
+- **Role sources** follow `RoleRequirement.role_yaml_parse` in ansible-core 2.20.0. The first
+  `+` separates an SCM prefix from the source, overriding a separate `scm`. Only a mapping
+  `src` containing both `github.com` and `http` with no `+` and no terminal `.tar.gz` implies git.
+  This is ansible's substring test. It does not verify the host.
+- **A bare role** takes the form `src[,version[,name]]`. Without an explicit name, ansible
+  derives the name before splitting the SCM prefix on a string and after splitting it on a mapping.
+- **Collections** keep their separate `source` and `type` rules. A bare collection is a name.
 - **An entry that resolves to no name at all** is skipped silently. `include:` is the case that
   reaches this path in practice.
 

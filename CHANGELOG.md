@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Role sources follow ansible-core's SCM parsing** ([#25](https://github.com/jrjsmrtn/ansible-bom/issues/25)).
+  Split an explicit prefix such as `git+` once. Infer git for GitHub HTTP sources in role mappings,
+  excluding `.tar.gz` archives. When carrying a role through `lock --requirements -r`, preserve
+  the original scalar or `src` and `scm` values.
+
 - **`include:` inside a v2 `roles:` section is no longer dropped silently** ([#24](https://github.com/jrjsmrtn/ansible-bom/issues/24)).
   [#15](https://github.com/jrjsmrtn/ansible-bom/issues/15) covered only the legacy bare-list form,
   while ansible routes both through the same `parse_role_req` and follows the include either way —
