@@ -262,8 +262,17 @@ func declaredSources(path string, asRequirements bool) (map[string]lockfile.Decl
 		if !d.Identifiable() || d.Source == "" {
 			continue
 		}
-		out[d.FQN()] = lockfile.Declared{
-			Name: d.Name, Version: d.Version, SCM: d.SCM, Type: d.Type, Source: d.Source,
+		if d.Kind == requirements.KindRole {
+			if d.RoleSrc == "" && d.BareRole == "" {
+				continue
+			}
+			out[d.FQN()] = lockfile.Declared{
+				Name: d.FQN(), Version: d.Version, Src: d.RoleSrc, SCM: d.RoleSCM, BareRole: d.BareRole,
+			}
+		} else {
+			out[d.FQN()] = lockfile.Declared{
+				Name: d.Name, Version: d.Version, Type: d.Type, Source: d.Source,
+			}
 		}
 	}
 	return out, nil

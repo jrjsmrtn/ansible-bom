@@ -20,21 +20,33 @@ type requirement struct {
 	// Src, SCM, Type and Source appear only on an entry carried through from a declaration.
 	// They are emitted verbatim as the operator wrote them: this tool did not derive them, and
 	// re-deriving a source it never observed is exactly what it refuses to do elsewhere.
-	Src    string `yaml:"src,omitempty"`
-	SCM    string `yaml:"scm,omitempty"`
-	Type   string `yaml:"type,omitempty"`
-	Source string `yaml:"source,omitempty"`
+	Src      string `yaml:"src,omitempty"`
+	SCM      string `yaml:"scm,omitempty"`
+	Type     string `yaml:"type,omitempty"`
+	Source   string `yaml:"source,omitempty"`
+	BareRole string `yaml:"-"`
+}
+
+// MarshalYAML preserves a scalar role. Rewriting it as a src mapping
+// would make ansible infer git for a bare GitHub URL.
+func (r requirement) MarshalYAML() (any, error) {
+	if r.BareRole != "" {
+		return r.BareRole, nil
+	}
+	type mapping requirement
+	return mapping(r), nil
 }
 
 // Declared is one entry recovered from a requirements.yml, keyed by the name the content installs
 // under. Only declarations this tool can match by name reach here — see CarryThrough.
 type Declared struct {
-	Name    string
-	Version string
-	Src     string
-	SCM     string
-	Type    string
-	Source  string
+	Name     string
+	Version  string
+	Src      string
+	SCM      string
+	Type     string
+	Source   string
+	BareRole string
 }
 
 // Immutable reports whether the declared ref pins something that cannot move.
@@ -130,7 +142,7 @@ func Requirements(l Lock, declared map[string]Declared) ([]byte, Omitted, error)
 		// never observed is what the omission rule exists to prevent.
 		return requirement{
 			Name: d.Name, Version: d.Version, Src: d.Src,
-			SCM: d.SCM, Type: d.Type, Source: d.Source,
+			SCM: d.SCM, Type: d.Type, Source: d.Source, BareRole: d.BareRole,
 		}, true
 	}
 

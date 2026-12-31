@@ -39,12 +39,18 @@ type Declaration struct {
 	// accepts whatever the server offers today.
 	Version string
 
-	// Source and Type are recorded where given. Type is "git", "file", "url", "galaxy", …
+	// Source is the effective source after splitting a role SCM prefix.
 	Source string
 	Type   string
 
-	// SCM is the roles-section equivalent of Type.
+	// SCM includes the prefix or GitHub inference used by ansible for roles.
 	SCM string
+
+	// Keep the original role form for lock --requirements -r. A scalar and a
+	// mapping with the same URL can resolve to different SCMs.
+	RoleSrc  string
+	RoleSCM  string
+	BareRole string
 }
 
 // File is a parsed requirements.yml.
@@ -232,16 +238,37 @@ func declaration(n yaml.Node, kind Kind) (Declaration, bool) {
 			source = firstNonEmpty(e.Source, e.Src, name)
 			name = ""
 		}
-		return Declaration{
+		d := Declaration{
 			Kind:    kind,
 			Name:    name,
 			Version: e.Version,
 			Source:  source,
 			Type:    e.Type,
 			SCM:     e.SCM,
-		}, true
+		}
+		if kind == KindRole && e.Src != "" {
+			d.RoleSrc, d.RoleSCM = e.Src, e.SCM
+			if e.Role == "" {
+				// role_yaml_parse infers git only on the mapping path.
+				d.Source, d.SCM = roleSource(e.Src, e.SCM, true)
+				d.Name = firstNonEmpty(e.Name, d.Source)
+			}
+		}
+		return d, true
 	}
 	return Declaration{}, false
+}
+
+// roleSource follows RoleRequirement.role_yaml_parse in ansible-core 2.20.0.
+// The first plus wins even when the mapping also declares scm.
+func roleSource(src, scm string, mapping bool) (string, string) {
+	if prefix, rest, ok := strings.Cut(src, "+"); ok {
+		return rest, prefix
+	}
+	if mapping && strings.Contains(src, "github.com") && strings.Contains(src, "http") && !strings.HasSuffix(src, ".tar.gz") {
+		return src, "git"
+	}
+	return src, scm
 }
 
 // bareRole parses a role given as a bare string, where ansible's comma form applies:
@@ -273,6 +300,13 @@ func bareRole(v string) (Declaration, bool) {
 		// src,version,name — the third field is what it installs AS, so it is the identity,
 		// matching the mapping path where `name` wins over `src`.
 		d.Source, d.Version, d.Name = parts[0], parts[1], parts[2]
+	}
+	// A scalar takes its name from the unsplit source. A plain Galaxy
+	// identifier still has no separate source to carry through.
+	src, _, _ := strings.Cut(v, ",")
+	if d.Source != "" || d.isURL() || strings.Contains(src, "+") {
+		d.BareRole = v
+		d.Source, d.SCM = roleSource(src, "", false)
 	}
 	return d, true
 }

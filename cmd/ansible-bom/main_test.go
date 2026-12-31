@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -512,5 +513,45 @@ func TestLockRejectsSourceFlagWithoutProjection(t *testing.T) {
 	}
 	if _, _, code := invoke(t, "lock", "-r", decl, tree(t)); code == 0 {
 		t.Error("-r without --requirements was accepted")
+	}
+}
+
+// Role analysis normalises src and scm, but a reinstall needs the authored fields.
+func TestLockRequirementsKeepsRoleSourceSpelling(t *testing.T) {
+	root := t.TempDir()
+	meta := filepath.Join(root, "roles", "site_common", "meta")
+	if err := os.MkdirAll(meta, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(meta, "main.yml"), []byte("galaxy_info:\n  version: 1.0.0\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, entry := range []string{
+		"{name: site_common, src: git+https://github.com/o/r.git, version: v1}",
+		"{name: site_common, src: https://github.com/o/r.git, version: v1}",
+		"{name: site_common, src: https://example.org/o/r, scm: hg}",
+		"https://github.com/o/r,v1,site_common",
+		"git+https://example.org/o/r,v1,site_common",
+	} {
+		decl := filepath.Join(t.TempDir(), "requirements.yml")
+		doc := "roles:\n  - " + entry + "\n"
+		if err := os.WriteFile(decl, []byte(doc), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		out, stderr, code := invoke(t, "lock", "--requirements", "-r", decl, root)
+		if code != 0 {
+			t.Fatalf("exit = %d; stderr: %s", code, stderr)
+		}
+		var got, want struct{ Roles []any }
+		if err := yaml.Unmarshal([]byte(doc), &want); err != nil {
+			t.Fatal(err)
+		}
+		if err := yaml.Unmarshal([]byte(out), &got); err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(got.Roles, want.Roles) {
+			t.Errorf("projected roles = %v, want %v", got.Roles, want.Roles)
+		}
 	}
 }
